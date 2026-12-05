@@ -1,0 +1,223 @@
+{
+  "name": "Google Maps to Enriched B2B Leads (Apify domain-lead-enricher)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b6d9f3a1-1001-4a00-8001-000000000001",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "120"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchStringsArray\": [\"dental clinic austin tx\"],\n  \"maxCrawledPlacesPerSearch\": 25,\n  \"language\": \"en\"\n}",
+        "options": {}
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000002",
+      "name": "Google Maps Scraper (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [420, 300],
+      "notesInFlow": true,
+      "notes": "Set HTTP Header Auth credential: Authorization = Bearer <YOUR_APIFY_TOKEN>"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst domains = [];\nconst excludedHosts = new Set(['google.com', 'goo.gl', 'maps.app.goo.gl']);\n\nfor (const item of items) {\n  const rawWebsite = typeof item.json?.website === 'string' ? item.json.website.trim() : '';\n  if (!rawWebsite) continue;\n  if (/^[a-z][a-z0-9+.-]*:/i.test(rawWebsite) && !/^https?:\\/\\//i.test(rawWebsite)) continue;\n  try {\n    const parsed = new URL(/^https?:\\/\\//i.test(rawWebsite) ? rawWebsite : `https://${rawWebsite}`);\n    const host = parsed.hostname.toLowerCase().replace(/^www\\./, '');\n    if (!host || excludedHosts.has(host) || host.endsWith('.google.com') || host.endsWith('.goo.gl')) {\n      continue;\n    }\n    if (!seen.has(host)) {\n      seen.add(host);\n      domains.push(host);\n    }\n  } catch {\n    // Skip malformed website values\n  }\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nreturn [{ json: { domains } }];"
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000003",
+      "name": "Extract Unique Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lokesh_chikkula~domain-lead-enricher/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "180"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, maxPagesPerDomain: 3, maxConcurrency: 10, requestTimeoutMs: 10000, enableSmtpCheck: false }) }}",
+        "options": {}
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000004",
+      "name": "Enrich Domains (domain-lead-enricher)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300],
+      "notesInFlow": true,
+      "notes": "Calls lokesh_chikkula/domain-lead-enricher synchronously using your Apify Bearer token"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-email-verified",
+              "leftValue": "={{ Array.isArray($json.emails) && $json.emails.some(e => e.syntaxValid && e.mxValid === true && !e.isDisposable) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-buying-signals",
+              "leftValue": "={{ Boolean($json.techStack?.hasActiveAdOrSaasSignals) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000005",
+      "name": "Filter Verified Emails + Active Buying Signals",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "companyName": "={{ $json.organization?.name || $json.domain }}",
+            "primaryEmail": "={{ $json.emails?.[0]?.email || '' }}",
+            "phone": "={{ $json.phones?.[0] || '' }}",
+            "linkedin": "={{ $json.socials?.linkedin?.[0] || '' }}",
+            "emailProvider": "={{ $json.deliverability?.emailProvider || '' }}",
+            "adPixels": "={{ ($json.techStack?.adPixels || []).join(', ') }}",
+            "paymentProcessors": "={{ ($json.techStack?.paymentProcessors || []).join(', ') }}",
+            "hasLlmsTxt": "={{ Boolean($json.aiReadiness?.hasLlmsTxt) }}",
+            "enrichedAt": "={{ $json.enrichedAt }}"
+          },
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000006",
+      "name": "Save Qualified Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1420, 300]
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Google Maps Scraper (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Maps Scraper (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Extract Unique Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Unique Domains": {
+      "main": [
+        [
+          {
+            "node": "Enrich Domains (domain-lead-enricher)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Domains (domain-lead-enricher)": {
+      "main": [
+        [
+          {
+            "node": "Filter Verified Emails + Active Buying Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Verified Emails + Active Buying Signals": {
+      "main": [
+        [
+          {
+            "node": "Save Qualified Leads to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

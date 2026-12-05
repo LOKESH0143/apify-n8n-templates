@@ -1,0 +1,160 @@
+{
+  "name": "Daily App Store Crash & Paywall Review Monitor (Apify app-store-intel)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a2b3c4d5-2001-4a00-8001-000000000001",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lokesh_chikkula~app-store-intel/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "120"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"appUrlsOrIds\": [\"310633997\", \"324684580\"],\n  \"countries\": [\"us\", \"gb\"],\n  \"maxReviewsPerCountry\": 50,\n  \"maxRating\": 3,\n  \"sortBy\": \"mostRecent\",\n  \"includeAppSummary\": true\n}",
+        "options": {}
+      },
+      "id": "a2b3c4d5-2001-4a00-8001-000000000002",
+      "name": "Fetch App Reviews & Regressions (app-store-intel)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300],
+      "notesInFlow": true,
+      "notes": "Set HTTP Header Auth credential: Authorization = Bearer <YOUR_APIFY_TOKEN>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-regression-or-bug",
+              "leftValue": "={{ ($json.recordType === 'app_summary' && Boolean($json.versionRegressionDetected)) || ($json.recordType === 'review' && Array.isArray($json.tags) && ($json.tags.includes('bug_crash') || $json.tags.includes('pricing_paywall'))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a2b3c4d5-2001-4a00-8001-000000000003",
+      "name": "Filter Regressions, Bugs & Paywall Complaints",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AppIntel",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recordType": "={{ $json.recordType }}",
+            "appName": "={{ $json.appName || '' }}",
+            "country": "={{ $json.country || $json.primaryCountry || '' }}",
+            "version": "={{ $json.version || $json.currentVersion || '' }}",
+            "rating": "={{ $json.rating ?? $json.sampledAverageRating ?? '' }}",
+            "tagsOrSummary": "={{ $json.recordType === 'app_summary' ? ($json.versionRegressionSummary || '') : ($json.tags || []).join(', ') }}",
+            "title": "={{ $json.title || '' }}",
+            "content": "={{ $json.content || '' }}",
+            "updatedAt": "={{ $json.updatedAt || '' }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a2b3c4d5-2001-4a00-8001-000000000004",
+      "name": "Log Alerts to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch App Reviews & Regressions (app-store-intel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch App Reviews & Regressions (app-store-intel)": {
+      "main": [
+        [
+          {
+            "node": "Filter Regressions, Bugs & Paywall Complaints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Regressions, Bugs & Paywall Complaints": {
+      "main": [
+        [
+          {
+            "node": "Log Alerts to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

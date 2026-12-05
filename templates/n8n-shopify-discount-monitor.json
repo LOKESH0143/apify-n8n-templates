@@ -1,0 +1,163 @@
+{
+  "name": "Daily Shopify Competitor Discount & Best-Seller Monitor (Apify shopify-store-intel)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "d4e5f6a7-4001-4a00-8001-000000000001",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lokesh_chikkula~shopify-store-intel/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "120"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"storeUrls\": [\n    \"https://www.allbirds.com\",\n    \"https://colourpop.com\"\n  ],\n  \"sortBy\": \"best-selling\",\n  \"maxProductsPerStore\": 50,\n  \"inStockOnly\": true,\n  \"onSaleOnly\": true,\n  \"minDiscountPct\": 20,\n  \"includeStoreSummary\": true\n}",
+        "options": {}
+      },
+      "id": "d4e5f6a7-4001-4a00-8001-000000000002",
+      "name": "Scrape Shopify Best-Sellers & Discounts (shopify-store-intel)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300],
+      "notesInFlow": true,
+      "notes": "Set HTTP Header Auth credential: Authorization = Bearer <YOUR_APIFY_TOKEN>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-discounted-product",
+              "leftValue": "={{ $json.recordType === 'product' && Boolean($json.inStock) && ($json.discountPct || 0) >= 20 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d4e5f6a7-4001-4a00-8001-000000000003",
+      "name": "Filter In-Stock 20%+ Discounted Best-Sellers",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CompetitorDiscounts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "productId": "={{ $json.productId }}",
+            "storeDomain": "={{ $json.storeDomain }}",
+            "bestSellerRank": "={{ $json.bestSellerRank ?? '' }}",
+            "title": "={{ $json.title }}",
+            "currency": "={{ $json.currency || '' }}",
+            "minPrice": "={{ $json.minPrice ?? '' }}",
+            "compareAtPrice": "={{ $json.compareAtPrice ?? '' }}",
+            "discountPct": "={{ $json.discountPct ?? '' }}",
+            "stockAvailabilityPct": "={{ $json.stockAvailabilityPct ?? '' }}",
+            "productUrl": "={{ $json.productUrl }}",
+            "scrapedAt": "={{ $json.scrapedAt }}"
+          },
+          "matchingColumns": ["productId"]
+        },
+        "options": {}
+      },
+      "id": "d4e5f6a7-4001-4a00-8001-000000000004",
+      "name": "Update Competitor Pricing Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scrape Shopify Best-Sellers & Discounts (shopify-store-intel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Shopify Best-Sellers & Discounts (shopify-store-intel)": {
+      "main": [
+        [
+          {
+            "node": "Filter In-Stock 20%+ Discounted Best-Sellers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter In-Stock 20%+ Discounted Best-Sellers": {
+      "main": [
+        [
+          {
+            "node": "Update Competitor Pricing Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
