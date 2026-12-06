@@ -3,6 +3,32 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Attach that credential to the **Scrape Shopify Best-Sellers & Discounts** node.\n3. Replace `storeUrls` with the Shopify competitor stores you want to track.\n4. Connect **Google Sheets** and replace `YOUR_GOOGLE_SHEET_ID` (tab name: `CompetitorDiscounts`).",
+        "height": 260,
+        "width": 460,
+        "color": 5
+      },
+      "id": "d4e5f6a7-4001-4a00-8001-000000000091",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [120, -60]
+    },
+    {
+      "parameters": {
+        "content": "## How It Works\n- Runs daily via **Daily Schedule Trigger**.\n- Calls `lokesh_chikkula/shopify-store-intel` (browserless) to pull best-seller ranks, prices, `compareAtPrice` discounts, and variant stock percentages.\n- **Filter** keeps only in-stock items with `>= 20%` discount (adjust `minDiscountPct` and the filter threshold as needed).\n- **Update Competitor Pricing Sheet** upserts rows by `productId` so repeat daily runs never create duplicate rows.",
+        "height": 260,
+        "width": 520,
+        "color": 7
+      },
+      "id": "d4e5f6a7-4001-4a00-8001-000000000092",
+      "name": "Sticky Note - Flow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [620, -60]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {

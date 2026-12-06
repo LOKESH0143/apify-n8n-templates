@@ -35,7 +35,7 @@ Ready-to-import **n8n** workflow templates powered by lightweight, browserless, 
 {
   "mcpServers": {
     "apify": {
-      "url": "https://mcp.apify.com?actors=lokesh_chikkula/domain-lead-enricher,lokesh_chikkula/app-store-intel,lokesh_chikkula/ats-jobs-intel,lokesh_chikkula/shopify-store-intel,lokesh_chikkula/podcast-host-intel",
+      "url": "https://mcp.apify.com?actors=lokesh_chikkula/domain-lead-enricher,lokesh_chikkula/app-store-intel,lokesh_chikkula/ats-jobs-intel,lokesh_chikkula/shopify-store-intel,lokesh_chikkula/podcast-host-intel,lokesh_chikkula/yc-startups-intel,lokesh_chikkula/substack-intel",
       "headers": {
         "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
       }

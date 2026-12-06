@@ -2,6 +2,32 @@
   "name": "Google Maps to Enriched B2B Leads (Apify domain-lead-enricher)",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Select that credential on both **HTTP Request** nodes.\n3. Connect your **Google Sheets** account and replace `YOUR_GOOGLE_SHEET_ID` with your sheet ID (tab name: `Leads`).\n4. Edit `searchStringsArray` in **Google Maps Scraper** for your target niche and city.",
+        "height": 260,
+        "width": 500,
+        "color": 5
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000091",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [120, -60]
+    },
+    {
+      "parameters": {
+        "content": "## Pipeline Logic\n- **Google Maps Scraper** pulls local business listings.\n- **Extract Unique Domains** normalizes websites, strips `www.`, and removes Google/Maps links.\n- **Enrich Domains** calls `lokesh_chikkula/domain-lead-enricher` (browserless, 256 MB RAM) to extract MX-verified emails, phones, LinkedIn URLs, ad pixels, and payment processors.\n- **Filter** keeps only domains with a verified non-disposable email AND active ad/SaaS buying signals before upserting into Google Sheets by `domain`.",
+        "height": 260,
+        "width": 620,
+        "color": 7
+      },
+      "id": "b6d9f3a1-1001-4a00-8001-000000000092",
+      "name": "Sticky Note - Pipeline",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [660, -60]
+    },
+    {
       "parameters": {},
       "id": "b6d9f3a1-1001-4a00-8001-000000000001",
       "name": "When clicking 'Execute workflow'",
