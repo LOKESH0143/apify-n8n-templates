@@ -16,7 +16,7 @@
     },
     {
       "parameters": {
-        "content": "## Pipeline Logic\n- **Google Maps Scraper** pulls local business listings.\n- **Extract Unique Domains** normalizes websites, strips `www.`, and removes Google/Maps links.\n- **Enrich Domains** calls `lokesh_chikkula/domain-lead-enricher` (browserless, 256 MB RAM) to extract MX-verified emails, phones, LinkedIn URLs, ad pixels, and payment processors.\n- **Filter** keeps only domains with a verified non-disposable email AND active ad/SaaS buying signals before upserting into Google Sheets by `domain`.",
+        "content": "## Pipeline Logic\n- **Google Maps Scraper** pulls local business listings.\n- **Extract Unique Domains** normalizes websites, strips `www.`, and removes Google/Maps links.\n- **Enrich Domains** calls `lokesh_chikkula/domain-lead-enricher` (browserless, 256 MB RAM) to extract MX-checked emails (syntax, non-disposable, valid domain MX; SMTP mailbox check disabled by default), phones, LinkedIn URLs, ad pixels, and payment processors.\n- **Filter** keeps only domains with an MX-checked non-disposable email AND active ad/SaaS buying signals, then writes that qualifying email into Google Sheets by `domain`.",
         "height": 260,
         "width": 620,
         "color": 7
@@ -137,7 +137,7 @@
         "options": {}
       },
       "id": "b6d9f3a1-1001-4a00-8001-000000000005",
-      "name": "Filter Verified Emails + Active Buying Signals",
+      "name": "Filter MX-Checked Emails + Active Buying Signals",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [1160, 300]
@@ -160,7 +160,7 @@
           "value": {
             "domain": "={{ $json.domain }}",
             "companyName": "={{ $json.organization?.name || $json.domain }}",
-            "primaryEmail": "={{ $json.emails?.[0]?.email || '' }}",
+            "primaryEmail": "={{ (Array.isArray($json.emails) ? $json.emails.find(e => e.syntaxValid && e.mxValid === true && !e.isDisposable)?.email : '') || '' }}",
             "phone": "={{ $json.phones?.[0] || '' }}",
             "linkedin": "={{ $json.socials?.linkedin?.[0] || '' }}",
             "emailProvider": "={{ $json.deliverability?.emailProvider || '' }}",
@@ -218,14 +218,14 @@
       "main": [
         [
           {
-            "node": "Filter Verified Emails + Active Buying Signals",
+            "node": "Filter MX-Checked Emails + Active Buying Signals",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Verified Emails + Active Buying Signals": {
+    "Filter MX-Checked Emails + Active Buying Signals": {
       "main": [
         [
           {
