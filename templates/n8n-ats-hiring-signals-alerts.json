@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Attach that credential to **Fetch ATS Jobs & Hiring Signals**.\n3. Replace the `companies` array with your target Greenhouse, Lever, or Ashby board URLs (or company slugs).\n4. Connect **Google Sheets** and replace `YOUR_GOOGLE_SHEET_ID` (tab name: `HiringSignals`).",
-        "height": 260,
-        "width": 460,
+        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Attach that credential to **Fetch ATS Jobs & Hiring Signals**.\n3. Replace the `companies` array with your target Greenhouse, Lever, or Ashby board URLs (or company slugs).\n4. Connect **Google Sheets**, replace `YOUR_GOOGLE_SHEET_ID`, and add a `HiringSignals` tab with row-1 headers: `companySlug`, `companyName`, `ats`, `totalOpenJobs`, `newJobsLast7Days`, `hiringVelocity`, `remoteSharePct`, `medianSalaryUsd`, `topBuyingSignals`, `boardUrl`, `scrapedAt`.",
+        "height": 310,
+        "width": 520,
         "color": 5
       },
       "id": "c3d4e5f6-3001-4a00-8001-000000000091",
@@ -14,13 +14,13 @@
       "typeVersion": 1,
       "position": [
         120,
-        -60
+        -90
       ]
     },
     {
       "parameters": {
         "content": "## How It Works\n- Runs weekly via **Weekly Schedule Trigger**.\n- Calls `lokesh_chikkula/ats-jobs-intel` across Greenhouse, Lever (US/EU), and Ashby to pull roles posted in the last 7 days plus company-level hiring summaries.\n- **Filter High-Velocity Hiring Accounts** keeps accounts with `hiringVelocity === 'high'` or `>= 3` new jobs in 7 days.\n- **Save Target Accounts** upserts by `companySlug` with salary bands, remote %, and detected buying signals.",
-        "height": 260,
+        "height": 310,
         "width": 520,
         "color": 7
       },
@@ -29,8 +29,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
-        -60
+        680,
+        -90
       ]
     },
     {
