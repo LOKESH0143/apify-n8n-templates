@@ -1,48 +1,160 @@
 {
-  "name": "Google Maps to Enriched B2B Leads (Apify domain-lead-enricher)",
+  "name": "Automated B2B Lead Scoring, Deduplication & Outreach Drafts from Google Maps (Apify + Sheets + Gmail + Slack)",
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Select that credential on both **HTTP Request** nodes.\n3. Connect **Google Sheets**, replace `YOUR_GOOGLE_SHEET_ID`, and add a `Leads` tab with row-1 headers: `domain`, `companyName`, `primaryEmail`, `phone`, `linkedin`, `emailProvider`, `adPixels`, `paymentProcessors`, `hasLlmsTxt`, `enrichedAt`.\n4. Edit `searchStringsArray` in **Google Maps Scraper** for your target niche and city.",
-        "height": 290,
-        "width": 500,
+        "content": "## 1. Setup & Deduplication\n1. Add **HTTP Header Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`) on both Apify HTTP nodes.\n2. Connect **Google Sheets**, **Gmail**, and **Slack** credentials.\n3. Replace `YOUR_GOOGLE_SHEET_ID` and create two tabs:\n   - `Leads` headers: `domain`, `companyName`, `leadTier`, `icpScore`, `scoreReasons`, `primaryEmail`, `phone`, `linkedin`, `emailProvider`, `adPixels`, `paymentProcessors`, `hasLlmsTxt`, `enrichedAt`\n   - `Disqualified` headers: `domain`, `companyName`, `icpScore`, `scoreReasons`, `enrichedAt`\n4. Edit niche, thresholds, and sender name inside **Set Campaign Config**.",
+        "height": 310,
+        "width": 560,
         "color": 5
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000091",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000091",
       "name": "Sticky Note - Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        120,
-        -60
+        80,
+        -280
       ]
     },
     {
       "parameters": {
-        "content": "## Pipeline Logic\n- **Google Maps Scraper** pulls local business listings.\n- **Extract Unique Domains** normalizes websites, strips `www.`, and removes Google/Maps links.\n- **Enrich Domains** calls `lokesh_chikkula/domain-lead-enricher` (browserless, 256 MB RAM) to extract MX-checked emails (syntax, non-disposable, valid domain MX; SMTP mailbox check disabled by default), phones, LinkedIn URLs, ad pixels, and payment processors.\n- **Filter** keeps only domains with an MX-checked non-disposable email AND active ad/SaaS buying signals, then writes that qualifying email into Google Sheets by `domain`.",
-        "height": 260,
+        "content": "## 2. Scrape & Enrich via Apify\n- **Google Maps Scraper** pulls local businesses matching your campaign query.\n- **Extract & Deduplicate New Domains** removes Google/Maps URLs and skips domains already in your `Leads` sheet so you never waste Apify credits.\n- **Enrich Domains** calls `lokesh_chikkula/domain-lead-enricher` (browserless, 256 MB RAM) for MX-checked emails (`enableSmtpCheck: false`), phones, LinkedIn, ad pixels, and payment processors.",
+        "height": 270,
         "width": 620,
         "color": 7
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000092",
-      "name": "Sticky Note - Pipeline",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000092",
+      "name": "Sticky Note - Scrape & Enrich",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        660,
-        -60
+        720,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. ICP Scoring & 3-Way Routing\n- Scores every enriched business **0–100** using MX-checked email (+35), direct non-generic inbox (+15), active ad pixels/payment stack (+25), LinkedIn (+10), phone (+5), and Google rating (+10).\n- **Hot (`>= 70`)**: Saved to `Leads`, auto-creates a personalized **Gmail Draft** for human review, and sends a **Slack** alert.\n- **Warm (`40–69`)**: Saved to `Leads` for nurture.\n- **Disqualified (`< 40` or no MX-checked email)**: Logged to `Disqualified` so future runs skip them.",
+        "height": 270,
+        "width": 640,
+        "color": 4
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000093",
+      "name": "Sticky Note - Scoring & Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000001",
+      "name": "Weekly Prospecting Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        260
       ]
     },
     {
       "parameters": {},
-      "id": "b6d9f3a1-1001-4a00-8001-000000000001",
-      "name": "When clicking 'Execute workflow'",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000002",
+      "name": "Manual Run Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        180,
-        300
+        100,
+        440
       ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-query",
+              "name": "searchQuery",
+              "value": "dental clinic austin tx",
+              "type": "string"
+            },
+            {
+              "id": "cfg-max",
+              "name": "maxPlaces",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "cfg-hot",
+              "name": "hotScoreThreshold",
+              "value": 70,
+              "type": "number"
+            },
+            {
+              "id": "cfg-warm",
+              "name": "warmScoreThreshold",
+              "value": 40,
+              "type": "number"
+            },
+            {
+              "id": "cfg-sender",
+              "name": "senderName",
+              "value": "Alex",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000003",
+      "name": "Set Campaign Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        340,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000004",
+      "name": "Read Existing Leads (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        340
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -61,31 +173,32 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"searchStringsArray\": [\"dental clinic austin tx\"],\n  \"maxCrawledPlacesPerSearch\": 25,\n  \"language\": \"en\"\n}",
+        "jsonBody": "={{ JSON.stringify({ searchStringsArray: [$('Set Campaign Config').first().json.searchQuery], maxCrawledPlacesPerSearch: Number($('Set Campaign Config').first().json.maxPlaces) || 25, language: 'en' }) }}",
         "options": {}
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000002",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000005",
       "name": "Google Maps Scraper (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        420,
-        300
+        780,
+        340
       ],
+      "executeOnce": true,
       "notesInFlow": true,
-      "notes": "Set HTTP Header Auth credential: Authorization = Bearer <YOUR_APIFY_TOKEN>"
+      "notes": "Uses HTTP Header Auth: Authorization = Bearer <YOUR_APIFY_TOKEN>"
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst domains = [];\nconst excludedHosts = new Set(['google.com', 'goo.gl', 'maps.app.goo.gl']);\n\nfor (const item of items) {\n  const rawWebsite = typeof item.json?.website === 'string' ? item.json.website.trim() : '';\n  if (!rawWebsite) continue;\n  if (/^[a-z][a-z0-9+.-]*:/i.test(rawWebsite) && !/^https?:\\/\\//i.test(rawWebsite)) continue;\n\n  const withoutScheme = rawWebsite.replace(/^https?:\\/\\//i, '');\n  const authority = withoutScheme.split(/[/?#]/, 1)[0] || '';\n  const hostPort = authority.includes('@') ? authority.slice(authority.lastIndexOf('@') + 1) : authority;\n  const host = hostPort.replace(/:\\d+$/, '').toLowerCase().replace(/^www\\./, '').replace(/\\.$/, '');\n\n  if (\n    !host ||\n    !host.includes('.') ||\n    !/^[a-z0-9.-]+$/.test(host) ||\n    host.startsWith('.') ||\n    host.includes('..') ||\n    excludedHosts.has(host) ||\n    host.endsWith('.google.com') ||\n    host.endsWith('.goo.gl')\n  ) {\n    continue;\n  }\n\n  if (!seen.has(host)) {\n    seen.add(host);\n    domains.push(host);\n  }\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nreturn [{ json: { domains } }];"
+        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst existing = new Set();\nconst excludedHosts = new Set(['google.com', 'goo.gl', 'maps.app.goo.gl']);\n\n// Read previously logged domains from Google Sheets if present (avoids wasting Apify credits)\ntry {\n  const sheetRows = $('Read Existing Leads (Google Sheets)').all();\n  for (const row of sheetRows) {\n    const d = typeof row.json?.domain === 'string' ? row.json.domain.trim().toLowerCase().replace(/^www\\./, '') : '';\n    if (d) existing.add(d);\n  }\n} catch {\n  // Standalone execution or empty sheet\n}\n\nconst domains = [];\nconst placeMetaByDomain = {};\n\nfor (const item of items) {\n  const rawWebsite = typeof item.json?.website === 'string' ? item.json.website.trim() : '';\n  if (!rawWebsite) continue;\n  if (/^[a-z][a-z0-9+.-]*:/i.test(rawWebsite) && !/^https?:\\/\\//i.test(rawWebsite)) continue;\n\n  const withoutScheme = rawWebsite.replace(/^https?:\\/\\//i, '');\n  const authority = withoutScheme.split(/[/?#]/, 1)[0] || '';\n  const hostPort = authority.includes('@') ? authority.slice(authority.lastIndexOf('@') + 1) : authority;\n  const host = hostPort.replace(/:\\d+$/, '').toLowerCase().replace(/^www\\./, '').replace(/\\.$/, '');\n\n  if (\n    !host ||\n    !host.includes('.') ||\n    !/^[a-z0-9.-]+$/.test(host) ||\n    host.startsWith('.') ||\n    host.includes('..') ||\n    excludedHosts.has(host) ||\n    host.endsWith('.google.com') ||\n    host.endsWith('.goo.gl')\n  ) {\n    continue;\n  }\n\n  if (!seen.has(host) && !existing.has(host)) {\n    seen.add(host);\n    domains.push(host);\n    placeMetaByDomain[host] = {\n      mapsTitle: item.json?.title || '',\n      rating: typeof item.json?.totalScore === 'number' ? item.json.totalScore : null,\n      reviewsCount: typeof item.json?.reviewsCount === 'number' ? item.json.reviewsCount : 0,\n      city: item.json?.city || '',\n    };\n  }\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nreturn [{ json: { domains, placeMetaByDomain } }];"
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000003",
-      "name": "Extract Unique Domains",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000006",
+      "name": "Extract & Deduplicate New Domains",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        300
+        1020,
+        340
       ]
     },
     {
@@ -108,59 +221,117 @@
         "jsonBody": "={{ JSON.stringify({ domains: $json.domains, maxPagesPerDomain: 3, maxConcurrency: 10, requestTimeoutMs: 10000, enableSmtpCheck: false }) }}",
         "options": {}
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000004",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000007",
       "name": "Enrich Domains (domain-lead-enricher)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
-        300
+        1260,
+        340
       ],
       "notesInFlow": true,
-      "notes": "Calls lokesh_chikkula/domain-lead-enricher synchronously using your Apify Bearer token"
+      "notes": "Calls lokesh_chikkula/domain-lead-enricher for MX-checked emails & tech stack"
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
+        "jsCode": "const items = $input.all();\nlet config = { hotScoreThreshold: 70, warmScoreThreshold: 40, senderName: 'Alex' };\nlet placeMetaByDomain = {};\n\ntry {\n  const cfg = $('Set Campaign Config').first()?.json;\n  if (cfg) {\n    config.hotScoreThreshold = Number(cfg.hotScoreThreshold) || 70;\n    config.warmScoreThreshold = Number(cfg.warmScoreThreshold) || 40;\n    config.senderName = String(cfg.senderName || 'Alex');\n  }\n} catch {}\n\ntry {\n  const ext = $('Extract & Deduplicate New Domains').first()?.json;\n  if (ext?.placeMetaByDomain) placeMetaByDomain = ext.placeMetaByDomain;\n} catch {}\n\nconst out = [];\n\nfor (const item of items) {\n  const d = item.json || {};\n  const domain = String(d.domain || '').toLowerCase();\n  if (!domain) continue;\n\n  const emails = Array.isArray(d.emails) ? d.emails : [];\n  const qualifyingEmails = emails.filter(\n    (e) => e && e.syntaxValid && e.mxValid === true && !e.isDisposable && typeof e.email === 'string',\n  );\n  const nonRole = qualifyingEmails.find((e) => !/^(info|contact|support|admin|noreply|no-reply|hello)@/i.test(e.email));\n  const primaryEmail = (nonRole || qualifyingEmails[0])?.email || '';\n\n  const adPixels = Array.isArray(d.techStack?.adPixels) ? d.techStack.adPixels : [];\n  const paymentProcessors = Array.isArray(d.techStack?.paymentProcessors) ? d.techStack.paymentProcessors : [];\n  const hasBuyingSignals = Boolean(d.techStack?.hasActiveAdOrSaasSignals || adPixels.length > 0 || paymentProcessors.length > 0);\n  const linkedin = d.socials?.linkedin?.[0] || '';\n  const phone = d.phones?.[0] || '';\n  const meta = placeMetaByDomain[domain] || {};\n  const companyName = d.organization?.name || meta.mapsTitle || domain;\n\n  let icpScore = 0;\n  const reasons = [];\n\n  if (primaryEmail) {\n    icpScore += 35;\n    reasons.push('MX-checked email');\n  }\n  if (nonRole) {\n    icpScore += 15;\n    reasons.push('Direct/non-generic inbox');\n  }\n  if (hasBuyingSignals) {\n    icpScore += 25;\n    reasons.push(adPixels.length > 0 ? 'Active ad pixels (' + adPixels.slice(0, 2).join(', ') + ')' : 'Active SaaS/payment signals');\n  }\n  if (linkedin) {\n    icpScore += 10;\n    reasons.push('LinkedIn profile');\n  }\n  if (phone) {\n    icpScore += 5;\n    reasons.push('Direct phone');\n  }\n  if (typeof meta.rating === 'number' && meta.rating >= 4.2 && (meta.reviewsCount || 0) >= 15) {\n    icpScore += 10;\n    reasons.push('Strong Google rating (' + meta.rating + ')');\n  }\n\n  let leadTier = 'Disqualified';\n  if (primaryEmail && icpScore >= config.hotScoreThreshold) {\n    leadTier = 'Hot';\n  } else if (primaryEmail && icpScore >= config.warmScoreThreshold) {\n    leadTier = 'Warm';\n  }\n\n  const stackNote = adPixels.length > 0\n    ? 'Noticed ' + companyName + ' is actively running ' + adPixels.slice(0, 2).join(' and ') + '.'\n    : 'Came across ' + companyName + ' while researching local businesses.';\n\n  const draftSubject = 'Quick idea for ' + companyName;\n  const draftBody = [\n    'Hi team,',\n    '',\n    stackNote + ' Wanted to share a quick suggestion to help convert more of the traffic landing on ' + domain + '.',\n    '',\n    'Happy to send a 2-bullet breakdown over email if useful.',\n    '',\n    'Best,',\n    config.senderName,\n  ].join('\\n');\n\n  out.push({\n    json: {\n      domain,\n      companyName,\n      primaryEmail,\n      phone,\n      linkedin,\n      emailProvider: d.deliverability?.emailProvider || '',\n      adPixels: adPixels.join(', '),\n      paymentProcessors: paymentProcessors.join(', '),\n      hasLlmsTxt: Boolean(d.aiReadiness?.hasLlmsTxt),\n      icpScore,\n      leadTier,\n      scoreReasons: reasons.join('; ') || 'No MX-checked email found',\n      draftSubject,\n      draftBody,\n      enrichedAt: d.enrichedAt || new Date().toISOString(),\n    },\n  });\n}\n\nreturn out;"
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000008",
+      "name": "Score & Segment Leads (ICP Engine)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
             {
-              "id": "cond-email-verified",
-              "leftValue": "={{ Array.isArray($json.emails) && $json.emails.some(e => e.syntaxValid && e.mxValid === true && !e.isDisposable) }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-hot",
+                    "leftValue": "={{ $json.leadTier }}",
+                    "rightValue": "Hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
             },
             {
-              "id": "cond-buying-signals",
-              "leftValue": "={{ Boolean($json.techStack?.hasActiveAdOrSaasSignals) }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-warm",
+                    "leftValue": "={{ $json.leadTier }}",
+                    "rightValue": "Warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-disq",
+                    "leftValue": "={{ $json.leadTier }}",
+                    "rightValue": "Disqualified",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Disqualified"
             }
-          ],
-          "combinator": "and"
+          ]
         },
         "options": {}
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000005",
-      "name": "Filter MX-Checked Emails + Active Buying Signals",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2.2,
+      "id": "b6d9f3a1-2001-4a00-8001-000000000009",
+      "name": "Route by Lead Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
       "position": [
-        1160,
-        300
+        1740,
+        340
       ]
     },
     {
@@ -180,14 +351,17 @@
           "mappingMode": "defineBelow",
           "value": {
             "domain": "={{ $json.domain }}",
-            "companyName": "={{ $json.organization?.name || $json.domain }}",
-            "primaryEmail": "={{ (Array.isArray($json.emails) ? $json.emails.find(e => e.syntaxValid && e.mxValid === true && !e.isDisposable)?.email : '') || '' }}",
-            "phone": "={{ $json.phones?.[0] || '' }}",
-            "linkedin": "={{ $json.socials?.linkedin?.[0] || '' }}",
-            "emailProvider": "={{ $json.deliverability?.emailProvider || '' }}",
-            "adPixels": "={{ ($json.techStack?.adPixels || []).join(', ') }}",
-            "paymentProcessors": "={{ ($json.techStack?.paymentProcessors || []).join(', ') }}",
-            "hasLlmsTxt": "={{ Boolean($json.aiReadiness?.hasLlmsTxt) }}",
+            "companyName": "={{ $json.companyName }}",
+            "leadTier": "={{ $json.leadTier }}",
+            "icpScore": "={{ $json.icpScore }}",
+            "scoreReasons": "={{ $json.scoreReasons }}",
+            "primaryEmail": "={{ $json.primaryEmail }}",
+            "phone": "={{ $json.phone }}",
+            "linkedin": "={{ $json.linkedin }}",
+            "emailProvider": "={{ $json.emailProvider }}",
+            "adPixels": "={{ $json.adPixels }}",
+            "paymentProcessors": "={{ $json.paymentProcessors }}",
+            "hasLlmsTxt": "={{ $json.hasLlmsTxt }}",
             "enrichedAt": "={{ $json.enrichedAt }}"
           },
           "matchingColumns": [
@@ -206,6 +380,33 @@
             {
               "id": "companyName",
               "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leadTier",
+              "displayName": "leadTier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "icpScore",
+              "displayName": "icpScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scoreReasons",
+              "displayName": "scoreReasons",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -290,18 +491,177 @@
         },
         "options": {}
       },
-      "id": "b6d9f3a1-1001-4a00-8001-000000000006",
-      "name": "Save Qualified Leads to Google Sheets",
+      "id": "b6d9f3a1-2001-4a00-8001-000000000010",
+      "name": "Save Qualified Leads (Google Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1420,
-        300
+        2040,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.draftSubject }}",
+        "emailType": "text",
+        "message": "={{ $json.draftBody }}",
+        "options": {
+          "sendTo": "={{ $json.primaryEmail }}"
+        }
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000011",
+      "name": "Create Outreach Draft (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2040,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ (() => { const l = $('Score & Segment Leads (ICP Engine)').item.json; return 'New Hot Lead (' + l.icpScore + '/100): ' + l.companyName + ' (' + l.domain + ')\\nEmail: ' + l.primaryEmail + '\\nSignals: ' + l.scoreReasons + '\\nGmail draft ready for review.'; })() }}",
+        "otherOptions": {}
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000012",
+      "name": "Alert Sales Channel (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Disqualified",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "companyName": "={{ $json.companyName }}",
+            "icpScore": "={{ $json.icpScore }}",
+            "scoreReasons": "={{ $json.scoreReasons }}",
+            "enrichedAt": "={{ $json.enrichedAt }}"
+          },
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "icpScore",
+              "displayName": "icpScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scoreReasons",
+              "displayName": "scoreReasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enrichedAt",
+              "displayName": "enrichedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b6d9f3a1-2001-4a00-8001-000000000013",
+      "name": "Log Disqualified Domains (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2040,
+        520
       ]
     }
   ],
   "connections": {
-    "When clicking 'Execute workflow'": {
+    "Weekly Prospecting Schedule": {
+      "main": [
+        [
+          {
+            "node": "Set Campaign Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Run Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Campaign Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Campaign Config": {
+      "main": [
+        [
+          {
+            "node": "Read Existing Leads (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Existing Leads (Google Sheets)": {
       "main": [
         [
           {
@@ -316,14 +676,14 @@
       "main": [
         [
           {
-            "node": "Extract Unique Domains",
+            "node": "Extract & Deduplicate New Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Extract Unique Domains": {
+    "Extract & Deduplicate New Domains": {
       "main": [
         [
           {
@@ -338,18 +698,59 @@
       "main": [
         [
           {
-            "node": "Filter MX-Checked Emails + Active Buying Signals",
+            "node": "Score & Segment Leads (ICP Engine)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter MX-Checked Emails + Active Buying Signals": {
+    "Score & Segment Leads (ICP Engine)": {
       "main": [
         [
           {
-            "node": "Save Qualified Leads to Google Sheets",
+            "node": "Route by Lead Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Lead Tier": {
+      "main": [
+        [
+          {
+            "node": "Save Qualified Leads (Google Sheets)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Outreach Draft (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Qualified Leads (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Disqualified Domains (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Outreach Draft (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Alert Sales Channel (Slack)",
             "type": "main",
             "index": 0
           }
@@ -362,7 +763,7 @@
     "executionOrder": "v1"
   },
   "active": false,
-  "versionId": "1.0.0",
+  "versionId": "2.0.0",
   "meta": {
     "templateCredsSetupCompleted": false
   }
