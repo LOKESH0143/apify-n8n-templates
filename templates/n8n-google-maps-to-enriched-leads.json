@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Select that credential on both **HTTP Request** nodes.\n3. Connect your **Google Sheets** account and replace `YOUR_GOOGLE_SHEET_ID` with your sheet ID (tab name: `Leads`).\n4. Edit `searchStringsArray` in **Google Maps Scraper** for your target niche and city.",
-        "height": 260,
+        "content": "## Setup (2 minutes)\n1. Create an **HTTP Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   *(Get your token in Apify Console -> Settings -> Integrations)*\n2. Select that credential on both **HTTP Request** nodes.\n3. Connect **Google Sheets**, replace `YOUR_GOOGLE_SHEET_ID`, and add a `Leads` tab with row-1 headers: `domain`, `companyName`, `primaryEmail`, `phone`, `linkedin`, `emailProvider`, `adPixels`, `paymentProcessors`, `hasLlmsTxt`, `enrichedAt`.\n4. Edit `searchStringsArray` in **Google Maps Scraper** for your target niche and city.",
+        "height": 290,
         "width": 500,
         "color": 5
       },
@@ -12,7 +12,10 @@
       "name": "Sticky Note - Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [120, -60]
+      "position": [
+        120,
+        -60
+      ]
     },
     {
       "parameters": {
@@ -25,7 +28,10 @@
       "name": "Sticky Note - Pipeline",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [660, -60]
+      "position": [
+        660,
+        -60
+      ]
     },
     {
       "parameters": {},
@@ -33,7 +39,10 @@
       "name": "When clicking 'Execute workflow'",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [180, 300]
+      "position": [
+        180,
+        300
+      ]
     },
     {
       "parameters": {
@@ -59,7 +68,10 @@
       "name": "Google Maps Scraper (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [420, 300],
+      "position": [
+        420,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Set HTTP Header Auth credential: Authorization = Bearer <YOUR_APIFY_TOKEN>"
     },
@@ -71,7 +83,10 @@
       "name": "Extract Unique Domains",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [660, 300]
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
@@ -97,7 +112,10 @@
       "name": "Enrich Domains (domain-lead-enricher)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300],
+      "position": [
+        900,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Calls lokesh_chikkula/domain-lead-enricher synchronously using your Apify Bearer token"
     },
@@ -140,7 +158,10 @@
       "name": "Filter MX-Checked Emails + Active Buying Signals",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
-      "position": [1160, 300]
+      "position": [
+        1160,
+        300
+      ]
     },
     {
       "parameters": {
@@ -169,7 +190,103 @@
             "hasLlmsTxt": "={{ Boolean($json.aiReadiness?.hasLlmsTxt) }}",
             "enrichedAt": "={{ $json.enrichedAt }}"
           },
-          "matchingColumns": ["domain"]
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "primaryEmail",
+              "displayName": "primaryEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "linkedin",
+              "displayName": "linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailProvider",
+              "displayName": "emailProvider",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "adPixels",
+              "displayName": "adPixels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paymentProcessors",
+              "displayName": "paymentProcessors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hasLlmsTxt",
+              "displayName": "hasLlmsTxt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enrichedAt",
+              "displayName": "enrichedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
@@ -177,7 +294,10 @@
       "name": "Save Qualified Leads to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [1420, 300]
+      "position": [
+        1420,
+        300
+      ]
     }
   ],
   "connections": {

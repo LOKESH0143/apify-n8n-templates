@@ -12,7 +12,10 @@
       "name": "Sticky Note - Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [120, -60]
+      "position": [
+        120,
+        -60
+      ]
     },
     {
       "parameters": {
@@ -25,7 +28,10 @@
       "name": "Sticky Note - Flow",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [620, -60]
+      "position": [
+        620,
+        -60
+      ]
     },
     {
       "parameters": {
@@ -42,7 +48,10 @@
       "name": "Weekly Schedule Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [180, 300]
+      "position": [
+        180,
+        300
+      ]
     },
     {
       "parameters": {
@@ -68,7 +77,10 @@
       "name": "Fetch ATS Jobs & Hiring Signals (ats-jobs-intel)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 300],
+      "position": [
+        440,
+        300
+      ],
       "notesInFlow": true,
       "notes": "Set HTTP Header Auth credential: Authorization = Bearer <YOUR_APIFY_TOKEN>"
     },
@@ -101,7 +113,10 @@
       "name": "Filter High-Velocity Hiring Accounts",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
-      "position": [720, 300]
+      "position": [
+        720,
+        300
+      ]
     },
     {
       "parameters": {
@@ -131,7 +146,112 @@
             "boardUrl": "={{ $json.boardUrl || '' }}",
             "scrapedAt": "={{ $json.scrapedAt }}"
           },
-          "matchingColumns": ["companySlug"]
+          "matchingColumns": [
+            "companySlug"
+          ],
+          "schema": [
+            {
+              "id": "companySlug",
+              "displayName": "companySlug",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ats",
+              "displayName": "ats",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "totalOpenJobs",
+              "displayName": "totalOpenJobs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "newJobsLast7Days",
+              "displayName": "newJobsLast7Days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hiringVelocity",
+              "displayName": "hiringVelocity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "remoteSharePct",
+              "displayName": "remoteSharePct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medianSalaryUsd",
+              "displayName": "medianSalaryUsd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "topBuyingSignals",
+              "displayName": "topBuyingSignals",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "boardUrl",
+              "displayName": "boardUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scrapedAt",
+              "displayName": "scrapedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
@@ -139,7 +259,10 @@
       "name": "Save Target Accounts to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [980, 300]
+      "position": [
+        980,
+        300
+      ]
     }
   ],
   "connections": {
