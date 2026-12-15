@@ -29,7 +29,51 @@ Ready-to-import **n8n** workflow templates powered by lightweight, browserless, 
 
 ---
 
-## Connect All Actors Directly to Claude / Cursor via Apify MCP
+## Connect Live Remote MCP Servers Directly to Claude / Cursor / Windsurf
+
+Four Actors run as always-ready **Apify Server Actors** with native Streamable HTTP `/mcp` endpoints (plus OpenAPI 3.0.3 REST endpoints) — zero local Docker or Node setup required:
+
+| MCP Server | Live Remote Endpoint (`/mcp`) | Exposed MCP Tool |
+| :--- | :--- | :--- |
+| **B2B Domain & Lead Enricher** | `https://lokesh-chikkula--domain-lead-enricher.apify.actor/mcp` | `enrich_domain` |
+| **Shopify Store Intelligence** | `https://lokesh-chikkula--shopify-store-intel.apify.actor/mcp` | `analyze_shopify_store` |
+| **App Store Reviews & Competitor Intel** | `https://lokesh-chikkula--app-store-intel.apify.actor/mcp` | `analyze_app_store` |
+| **Greenhouse / Lever / Ashby ATS Jobs Intel** | `https://lokesh-chikkula--ats-jobs-intel.apify.actor/mcp` | `search_ats_jobs` |
+
+### Option 1: Direct Native Remote MCP Endpoints (Fastest / Low-Latency Standby)
+
+```json
+{
+  "mcpServers": {
+    "b2b-domain-enricher": {
+      "url": "https://lokesh-chikkula--domain-lead-enricher.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "shopify-store-intel": {
+      "url": "https://lokesh-chikkula--shopify-store-intel.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "app-store-intel": {
+      "url": "https://lokesh-chikkula--app-store-intel.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    },
+    "ats-jobs-intel": {
+      "url": "https://lokesh-chikkula--ats-jobs-intel.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### Option 2: Connect All 7 Actors Together via Apify Hosted MCP Gateway
 
 ```json
 {
